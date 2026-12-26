@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Indoor Ride</title>
+<style>
+  :root { --bg:#000; --fg:#fff; --dim:#8b8f98; --card:#15171c; }
+  body.on  { --bg:#fff; --fg:#000; --dim:#555; --card:#eef0f3; }
+  body.above { --bg:#c1121f; --fg:#fff; --dim:#ffd0d3; --card:#9d0e19; }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  body { background:var(--bg); color:var(--fg); font-family:-apple-system,system-ui,sans-serif;
+         min-height:100vh; padding:12px; font-variant-numeric:tabular-nums; }
+  button, textarea, input { font:inherit; }
+  button { background:var(--card); color:var(--fg); border:1px solid var(--dim); border-radius:12px;
+           padding:12px 18px; font-size:18px; }
+  button.primary { background:#1d9a4a; color:#fff; border-color:#1d9a4a; }
+  button:disabled { opacity:.35; }
+  [hidden] { display:none !important; }
+  .row { display:flex; gap:10px; flex-wrap:wrap; align-items:center; }
+  .card { background:var(--card); border-radius:16px; padding:14px; }
+  .label { color:var(--dim); font-size:15px; text-transform:uppercase; letter-spacing:.06em; }
+  #setup { max-width:760px; margin:0 auto; display:grid; gap:14px; }
+  textarea, select, input[type=number] { width:100%; background:var(--bg); color:var(--fg);
+           border:1px solid var(--dim); border-radius:10px; padding:10px; font-size:18px; }
+  .zones { display:grid; grid-template-columns:repeat(6,1fr); gap:8px; }
+  .msg { color:#ffb020; }
+  .about { display:grid; grid-template-columns:repeat(4,1fr); gap:8px; }
+  .card.dark { --fg:#fff; --dim:#9a9ea8; background:#15171c; color:#fff; }
+  #times { display:flex; gap:18px; align-items:baseline; }
+  #times small { font-size:17px; font-weight:400; color:var(--dim); }
+  .tiles { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  .tiles b { display:block; font-size:34px; }
+  #stepBar { height:12px; border-radius:6px; background:#8885; overflow:hidden; margin-top:14px; }
+  #stepFill { height:100%; background:#1d9a4a; width:0; }
+  #dial { width:100%; max-height:30vh; }
+  #dial text { fill:#fff; text-anchor:middle; font-weight:800; font-size:64px; }
+  #dial text#pctMax { font-size:17px; font-weight:400; fill:#9a9ea8; }
+  #dial text.zl { font-size:13px; fill:#fff; }
+  #needle { stroke:#fff; stroke-width:6; stroke-linecap:round; }
+  .chartHead { display:flex; justify-content:space-between; }
+  #chart { display:block; width:100%; height:190px; touch-action:none; }
+  .zrow { display:grid; grid-template-columns:34px 1fr 110px; gap:10px; align-items:center; margin-top:5px; }
+  .zrow i { display:block; height:14px; border-radius:0 4px 4px 0; }
+  .zrow span:last-child { text-align:right; }
+  #ride { display:grid; gap:10px; }
+  #head { display:flex; justify-content:space-between; font-size:26px; font-weight:700; }
+  .main { display:grid; grid-template-columns:1.15fr 1fr .9fr; gap:10px; text-align:center; }
+  .big { font-size:min(11vw,18vh); line-height:1.15; font-weight:800; }
+  #target { font-size:30px; font-weight:700; }
+  #warn { font-size:30px; font-weight:800; text-align:center; min-height:36px; }
+  #warn.flash { visibility:hidden; }
+  #gauge { position:relative; height:34px; border-radius:8px; background:#777; overflow:hidden; }
+  #band { position:absolute; top:0; bottom:0; background:#1d9a4a; }
+  #over { position:absolute; top:0; bottom:0; right:0; background:#e0453a; }
+  #marker { position:absolute; top:0; bottom:0; width:8px; margin-left:-4px; background:#000; border:2px solid #fff; }
+  #profile { display:flex; align-items:flex-end; gap:2px; height:54px; }
+  #profile i { background:var(--dim); opacity:.45; min-width:2px; }
+  #profile i.now { background:#1d9a4a; opacity:1; }
+  @media (orientation:portrait) { .main { grid-template-columns:1fr; } .big { font-size:24vw; } }
+  /* everything on one iPad landscape screen */
+  #ride { gap:6px; }
+  #ride .card { padding:8px 12px; border-radius:12px; }
+  #ride button { padding:8px 16px; }
+  #head { font-size:22px; }
+  .line { display:flex; justify-content:space-between; align-items:baseline; gap:12px; }
+  #target { font-size:24px; }
+  #gauge { height:18px; }
+  #warn:empty { display:none; }
+  #dial { max-height:27vh; }
+  .tiles { gap:6px; }
+  .tiles b { font-size:28px; }
+  .lower { display:grid; grid-template-columns:2fr 1fr; gap:10px; }
+  #chart { height:21vh; min-height:130px; }
+  .zrow { margin-top:3px; grid-template-columns:28px 1fr 96px; font-size:15px; }
+  #profile { height:28px; }
+  @media (orientation:portrait) { .lower { grid-template-columns:1fr; } }
+</style>
+</head>
+<body>
+<section id="setup">
+  <h1>Indoor Ride</h1>
+  <p id="noBle" class="msg" hidden>This browser cannot use Bluetooth. On the iPad, open this page in the Bluefy browser.</p>
+
+  <div class="card row">
+    <button id="btnHr">Connect heart-rate strap</button>
+    <button id="btnCad">Add cadence sensor (optional)</button>
+    <span id="sensorState" class="label">No sensor connected</span>
+  </div>
+
+  <div class="card">
+    <p class="label">Workout</p>
+    <textarea id="plan" rows="2">10m@Z1, 5x(3m@Z4, 2m@Z2), 5m@Z1</textarea>
+    <p class="row" style="margin-top:8px">
+      <button id="btnPlan">Use typed plan</button>
+      <label><button id="btnFile">Load Garmin .fit workout</button><input id="file" type="file" accept=".fit" hidden></label>
+      <button id="btnFree">Free ride</button>
+    </p>
+    <p id="planState" style="margin-top:8px"></p>
+  </div>
+
+  <div class="card">
+    <p class="label">Your cycling heart-rate zones (bpm). Check them against Garmin Connect.</p>
+    <div class="zones">
+      <label>Z1 from<input type="number" data-z="0"></label>
+      <label>Z1 to<input type="number" data-z="1"></label>
+      <label>Z2 to<input type="number" data-z="2"></label>
+      <label>Z3 to<input type="number" data-z="3"></label>
+      <label>Z4 to<input type="number" data-z="4"></label>
+      <label>Z5 to<input type="number" data-z="5"></label>
+    </div>
+  </div>
+
+  <div class="card">
+    <p class="label">About you, for the calorie estimate (stays on this device)</p>
+    <div class="about">
+      <label>Weight (kg)<input type="number" id="weight"></label>
+      <label>Age<input type="number" id="age"></label>
+      <label>Sex<select id="sex"><option value="">choose</option><option value="m">male</option><option value="f">female</option></select></label>
+      <label>Max heart rate<input type="number" id="maxHrSet" placeholder="top of Z5"></label>
+    </div>
+  </div>
+  <p id="setupMsg" class="msg"></p>
+  <button id="btnStart" class="primary">Start ride</button>
+  <div id="recover" class="card row" hidden>
+    <span>A ride that was not saved is stored on this device.</span>
+    <button id="btnRecover">Save its .fit file</button>
+    <button id="btnDiscard">Delete it</button>
+  </div>
+</section>
+
+<section id="ride" hidden>
+  <div id="head"><span id="stepName"></span><span id="times"><small id="now"></small><small id="remaining"></small><span id="elapsed"></span></span></div>
+  <div class="main">
+    <div class="card"><p class="label" id="clockLabel">Time left</p><p class="big" id="clock">0:00</p>
+      <div id="stepBar"><div id="stepFill"></div></div></div>
+    <div class="card dark"><p class="label">Heart rate</p>
+      <svg id="dial" viewBox="0 0 240 190" role="img" aria-label="Heart rate dial">
+        <g id="arcs"></g><line id="needle" x1="120" y1="112" x2="120" y2="112"/>
+        <text id="hr" x="120" y="138">--</text><text id="pctMax" x="120" y="166"></text>
+      </svg></div>
+    <div class="tiles">
+      <div class="card"><span class="label">Calories (est.)</span><b id="kcal">--</b></div>
+      <div class="card"><span class="label">On target</span><b id="onTarget">--</b></div>
+      <div class="card"><span class="label">Avg HR</span><b id="avgHr">--</b></div>
+      <div class="card"><span class="label">Max HR</span><b id="maxHr">--</b></div>
+      <div class="card"><span class="label">Effort points</span><b id="effort">0</b></div>
+      <div class="card"><span class="label">Cadence</span><b id="cad">--</b></div>
+    </div>
+  </div>
+  <div class="line"><p id="target"></p><p class="label" id="next"></p></div>
+  <div id="gauge"><div id="band"></div><div id="over"></div><div id="marker"></div></div>
+  <p id="warn"></p>
+  <div class="lower">
+  <div class="card dark">
+    <p class="label chartHead"><span>Heart rate over the ride (bpm)</span><span id="tip"></span></p>
+    <canvas id="chart"></canvas>
+  </div>
+  <div class="card dark"><p class="label chartHead"><span>Time in zone</span><span id="zone"></span></p><div id="zoneTimes"></div></div>
+  </div>
+  <div id="profile"></div>
+  <div class="row">
+    <button id="btnPause">Pause</button>
+    <button id="btnNext">Next step</button>
+    <button id="btnReconnect" hidden>Reconnect sensor</button>
+    <button id="btnFinish">Finish ride</button>
+    <button id="btnSave" class="primary" hidden>Save .fit file</button>
+    <button id="btnNew" hidden>New ride</button>
+  </div>
+  <p id="rideMsg" class="msg"></p>
+</section>
+
+<script src="fit.js"></script>
+<script src="workout.js"></script>
+<script src="charts.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

@@ -12,7 +12,8 @@
 
   const saved = store.get(KEY_SET) || {};
   const zones = saved.zones || [100, 120, 137, 151, 165, 180];
-  if (saved.plan) $('plan').value = saved.plan;
+  const items = saved.items || Builder.defaults();
+  let library = saved.library || {}; // saved workouts by name
   const about = Object.assign({ weight: '', age: '', sex: '', maxHrSet: '' }, saved.about);
   const maxHr = () => +about.maxHrSet || zones[5];
   // Keytel et al. (2005) estimate from heart rate; null until weight, age and sex are filled in
@@ -96,7 +97,7 @@
 
   // ---------------------------------------------------------------- setup screen
 
-  function saveSettings() { store.set(KEY_SET, { zones, plan: $('plan').value, about }); }
+  function saveSettings() { store.set(KEY_SET, { zones, about, items, library }); }
 
   function describe() {
     if (!workout) { $('planState').textContent = 'Free ride: no steps or targets.'; return; }
@@ -106,11 +107,13 @@
       clock(total) + (open ? ' plus ' + open + ' step(s) you end with Next' : '') + '.';
   }
 
-  function usePlan() {
+  let source = 'built'; // 'built', 'file' or 'free'
+  function useBuilt() {
+    source = 'built';
+    $('btnBuilt').hidden = true;
     try {
-      workout = { name: 'Typed plan', steps: Workout.parsePlan($('plan').value) };
+      workout = { name: $('workoutName').value || 'My workout', steps: Builder.toSteps(items) };
       describe();
-      saveSettings();
       $('setupMsg').textContent = '';
       return true;
     } catch (e) {
@@ -121,13 +124,69 @@
     }
   }
 
+  const showBuilder = () => Builder.init($('builder'), items, () => { saveSettings(); useBuilt(); });
+
+  function listSaved(chosen) {
+    const sel = $('savedList');
+    sel.textContent = '';
+    sel.append(new Option('Saved workouts…', ''), ...Object.keys(library).sort().map(n => new Option(n, n)));
+    sel.value = chosen || '';
+  }
+  $('savedList').onchange = () => {
+    const name = $('savedList').value;
+    if (!name) return;
+    items.splice(0, items.length, ...JSON.parse(JSON.stringify(library[name])));
+    $('workoutName').value = name;
+    showBuilder();
+  };
+  $('btnSaveWorkout').onclick = () => {
+    const name = $('workoutName').value.trim();
+    if (!name) { $('setupMsg').textContent = 'Type a name for the workout first.'; return; }
+    library[name] = JSON.parse(JSON.stringify(items));
+    saveSettings();
+    listSaved(name);
+    $('setupMsg').textContent = 'Saved "' + name + '".';
+  };
+  $('btnDeleteWorkout').onclick = () => {
+    const name = $('savedList').value;
+    if (!name || !confirm('Delete the saved workout "' + name + '"?')) return;
+    delete library[name];
+    saveSettings();
+    listSaved();
+  };
+
+  // Max heart rate drives the zones: 50 to 100 % in steps of 10
+  function zonesFromMax(max) {
+    [0.5, 0.6, 0.7, 0.8, 0.9, 1].forEach((p, i) => {
+      zones[i] = Math.round(max * p);
+      document.querySelector('[data-z="' + i + '"]').value = zones[i];
+    });
+  }
+
+  // The ride screen is drawn at one size and scaled to fit the iPad it is on
+  function fit() {
+    const el = $('ride');
+    document.body.classList.toggle('riding', !el.hidden);
+    if (el.hidden) return;
+    const w = window.innerWidth - 20, h = window.innerHeight - 20;
+    let s = w / el.offsetWidth;
+    if (window.innerWidth > window.innerHeight) s = Math.min(s, h / el.offsetHeight);
+    el.style.transform = 'scale(' + s + ')';
+    el.style.marginLeft = Math.max(0, (w - el.offsetWidth * s) / 2) + 'px';
+  }
+  window.addEventListener('resize', fit);
+
   document.querySelectorAll('[data-z]').forEach(el => {
     el.value = zones[el.dataset.z];
     el.onchange = () => { zones[el.dataset.z] = Math.round(+el.value); saveSettings(); };
   });
   Object.keys(about).forEach(id => {
     $(id).value = about[id];
-    $(id).onchange = () => { about[id] = $(id).value; saveSettings(); };
+    $(id).onchange = () => {
+      about[id] = $(id).value;
+      if (id === 'maxHrSet' && +about[id] >= 100 && +about[id] <= 230) zonesFromMax(+about[id]);
+      saveSettings();
+    };
   });
   const zonesValid = () => zones.every((z, i) => z > 0 && z < 250 && (i === 0 || z > zones[i - 1]));
 
@@ -136,14 +195,16 @@
   $('btnReconnect').onclick = () => Object.keys(sensors).forEach(k => {
     if (sensors[k].device && !sensors[k].ok) connect(k).catch(e => { $('rideMsg').textContent = e.message; });
   });
-  $('btnPlan').onclick = usePlan;
-  $('btnFree').onclick = () => { workout = null; describe(); };
+  $('btnBuilt').onclick = useBuilt;
+  $('btnFree').onclick = () => { source = 'free'; workout = null; $('btnBuilt').hidden = false; describe(); };
   $('btnFile').onclick = () => $('file').click();
   $('file').onchange = async () => {
     const f = $('file').files[0];
     if (!f) return;
     try {
       workout = Workout.fromFit(Fit.decode(await f.arrayBuffer()));
+      source = 'file';
+      $('btnBuilt').hidden = false;
       describe();
       $('setupMsg').textContent = '';
     } catch (e) {
@@ -207,6 +268,7 @@
   });
 
   function start() {
+    if (source === 'built' && !useBuilt()) return;
     if (!zonesValid()) { $('setupMsg').textContent = 'Each heart-rate zone must be higher than the one before.'; return; }
     if (store.get(KEY_RIDE)) { $('setupMsg').textContent = 'Save or delete the stored ride first (below).'; return; }
     if (!DEMO && !sensors.hr.ok) { $('setupMsg').textContent = 'Connect the heart-rate strap first.'; return; }
@@ -226,6 +288,8 @@
     drawProfile();
     keepAwake(true);
     draw();
+    window.scrollTo(0, 0);
+    fit();
   }
 
   function closeLap(t) {
@@ -345,7 +409,7 @@
     if (dir === 0 || R.paused) R.outSince = null;
     else if (R.outSince === null) R.outSince = Date.now();
     const alarm = !R.done && R.outSince !== null && R.stepMs > STEP_GRACE && Date.now() - R.outSince >= OUT_GRACE;
-    document.body.className = R.done ? 'done' : R.paused || !r || !hr ? '' : dir === 0 ? 'on' : dir < 0 ? 'below' : 'above';
+    document.body.className = 'riding ' + (R.done ? 'done' : R.paused || !r || !hr ? '' : dir === 0 ? 'on' : dir < 0 ? 'below' : 'above');
     if (alarm && !R.wasAlarm) beep(dir < 0 ? 440 : 990, 0.5);
     R.wasAlarm = alarm;
     $('warn').textContent = alarm ? (dir < 0 ? '▲ TOO SLOW, PUSH ▲' : '▼ TOO FAST, EASE OFF ▼')
@@ -409,6 +473,7 @@
       ['On target', R.targetMs ? Math.round(R.onMs / R.targetMs * 100) + '%' : '--'],
       ['Avg cadence', st.avgCad ? Math.round(st.avgCad) : '--'], ['Laps', ride.laps.length]]
       .map(([k, v]) => '<div><span class="label">' + k + '</span><b>' + v + '</b></div>').join('');
+    setTimeout(fit, 600);
     store.set(KEY_RIDE, ride);
     keepAwake(false);
     ['btnPause', 'btnNext', 'btnFinish'].forEach(id => { $(id).hidden = true; });
@@ -463,11 +528,13 @@
     document.body.className = '';
     $('ride').hidden = true;
     $('setup').hidden = false;
+    fit();
   };
   window.addEventListener('beforeunload', e => { if (R && !R.done) e.preventDefault(); });
 
   setInterval(tick, 500);
   $('recover').hidden = !store.get(KEY_RIDE);
   $('noBle').hidden = !!navigator.bluetooth || DEMO;
-  usePlan();
+  listSaved();
+  showBuilder();
 })();

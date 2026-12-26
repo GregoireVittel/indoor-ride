@@ -37,13 +37,13 @@
   #elapsed { font-size:28px; font-weight:800; }
   #btnSound { padding:4px 12px; font-size:14px; }
   .main { display:grid; grid-template-columns:1fr 1.1fr 1fr; gap:8px; text-align:center; }
-  .big { font-size:min(10vw,15vh); line-height:1.1; font-weight:800; letter-spacing:-.02em; }
+  .big { font-size:108px; line-height:1.1; font-weight:800; letter-spacing:-.02em; }
   #stepBar { height:10px; border-radius:5px; background:#232b3d; overflow:hidden; margin:6px 0 10px; }
   #stepFill { height:100%; background:var(--accent); width:0; }
   #target { font-size:24px; font-weight:800; }
   #next { margin-top:6px; }
   .hrCard { border-color:var(--state) !important; box-shadow:0 0 22px -4px var(--state), inset 0 0 40px -22px var(--state); }
-  #dial { width:100%; max-height:31vh; }
+  #dial { width:100%; height:230px; }
   #dial text { fill:#fff; text-anchor:middle; font-weight:800; font-size:66px; }
   #dial text#pctMax { font-size:14px; font-weight:700; fill:#8b93a5; }
   #dial text.zl { font-size:12px; }
@@ -60,7 +60,7 @@
   #warn.flash { opacity:.35; }
   .lower { display:grid; grid-template-columns:2fr 1fr; gap:8px; }
   .chartHead { display:flex; justify-content:space-between; }
-  #chart { display:block; width:100%; height:20vh; min-height:130px; touch-action:none; }
+  #chart { display:block; width:100%; height:150px; touch-action:none; }
   .zrow { display:grid; grid-template-columns:28px 1fr 96px; gap:8px; align-items:center; margin-top:3px; font-size:14px; }
   .zrow i { display:block; height:12px; border-radius:0 4px 4px 0; }
   .zrow span:last-child { text-align:right; }
@@ -75,7 +75,31 @@
   #totals { display:grid; grid-template-columns:repeat(4,1fr); gap:10px; margin:12px 0; }
   #totals b { display:block; font-size:34px; }
   #summary .row { justify-content:center; }
-  @media (orientation:portrait) { .main, .lower { grid-template-columns:1fr; } .big { font-size:20vw; } }
+  @media (orientation:portrait) { .main, .lower { grid-template-columns:1fr; } .big { font-size:130px; } }
+  #ride { width:1160px; transform-origin:0 0; align-content:start; }
+  body.riding { overflow-x:hidden; }
+  #setup h1 { font-size:24px; }
+  #setup button { padding:9px 14px; font-size:15px; }
+  #setup button.small { padding:6px 10px; font-size:14px; }
+  #setup #btnStart { font-size:20px; padding:14px; }
+  #setup select, #setup input { font-size:16px; padding:6px 8px; }
+  input[type=text] { background:#0a0d14; color:var(--fg); border:1px solid var(--line); border-radius:10px; }
+  .saved { margin:8px 0; } .saved select, .saved input { width:auto; flex:1; min-width:120px; }
+  #builder { display:grid; gap:6px; }
+  .step { display:grid; grid-template-columns:1.3fr 1fr auto 1.5fr 1.1fr auto; gap:6px; align-items:center;
+          padding:6px 8px; border-radius:10px; background:#0d111a; border-left:4px solid #8a8f98; }
+  .step.interval { border-left-color:#d03b3b; } .step.recovery { border-left-color:#2a78d6; }
+  .step.warmup { border-left-color:#c98500; } .step.cooldown { border-left-color:#199e70; }
+  .pair { display:flex; gap:4px; align-items:center; font-size:13px; } #setup .pair input { width:56px; min-width:56px; }
+  .tools { display:flex; gap:4px; }
+  .repeat { border:1px dashed #3a4560; border-radius:12px; padding:8px; display:grid; gap:6px; }
+  .repeat > button { justify-self:start; }
+  .repeat .row input[type=number] { width:70px; }
+  .maxRow { display:flex; gap:10px; align-items:center; margin:8px 0 4px; font-weight:700; }
+  .maxRow input { width:110px !important; }
+  .hint { color:var(--dim); font-size:13px; margin-bottom:8px; }
+  @media (max-width:820px) { .step { grid-template-columns:1fr 1fr; } }
+  @media (orientation:portrait) { #ride { width:760px; } }
 </style>
 </head>
 <body>
@@ -91,17 +115,25 @@
 
   <div class="card">
     <p class="label">Workout</p>
-    <textarea id="plan" rows="2">10m@Z1, 5x(3m@Z4, 2m@Z2), 5m@Z1</textarea>
-    <p class="row" style="margin-top:8px">
-      <button id="btnPlan">Use typed plan</button>
-      <label><button id="btnFile">Load Garmin .fit workout</button><input id="file" type="file" accept=".fit" hidden></label>
+    <div class="row saved">
+      <select id="savedList" aria-label="Saved workouts"></select>
+      <input type="text" id="workoutName" placeholder="Workout name" aria-label="Workout name">
+      <button id="btnSaveWorkout" class="small">Save</button>
+      <button id="btnDeleteWorkout" class="small">Delete</button>
+    </div>
+    <div id="builder"></div>
+    <p class="row" style="margin-top:10px">
+      <button id="btnBuilt" hidden>Use the steps above</button>
+      <button id="btnFile">Load Garmin .fit workout</button><input id="file" type="file" accept=".fit" hidden>
       <button id="btnFree">Free ride</button>
     </p>
     <p id="planState" style="margin-top:8px"></p>
   </div>
 
   <div class="card">
-    <p class="label">Your cycling heart-rate zones (bpm). Check them against Garmin Connect.</p>
+    <p class="label">Heart-rate zones (bpm)</p>
+    <label class="maxRow">Max heart rate <input type="number" id="maxHrSet" placeholder="e.g. 180" inputmode="numeric"></label>
+    <p class="hint">Changing it recalculates the zones at 50, 60, 70, 80, 90 and 100%. You can still edit each one.</p>
     <div class="zones">
       <label>Z1 from<input type="number" data-z="0"></label>
       <label>Z1 to<input type="number" data-z="1"></label>
@@ -111,14 +143,12 @@
       <label>Z5 to<input type="number" data-z="5"></label>
     </div>
   </div>
-
   <div class="card">
     <p class="label">About you, for the calorie estimate (stays on this device)</p>
     <div class="about">
       <label>Weight (kg)<input type="number" id="weight"></label>
       <label>Age<input type="number" id="age"></label>
       <label>Sex<select id="sex"><option value="">choose</option><option value="m">male</option><option value="f">female</option></select></label>
-      <label>Max heart rate<input type="number" id="maxHrSet" placeholder="top of Z5"></label>
     </div>
   </div>
   <p id="setupMsg" class="msg"></p>
@@ -180,6 +210,7 @@
 <script src="fit.js"></script>
 <script src="workout.js"></script>
 <script src="charts.js?v=3"></script>
-<script src="app.js?v=3"></script>
+<script src="builder.js?v=4"></script>
+<script src="app.js?v=4"></script>
 </body>
 </html>

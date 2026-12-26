@@ -152,6 +152,31 @@
     $('file').value = '';
   };
 
+  // ---------------------------------------------------------------- sound and voice
+
+  let audio = null, soundOn = true;
+  function beep(freq, secs) {
+    if (!soundOn || !audio) return;
+    const o = audio.createOscillator(), g = audio.createGain(), t = audio.currentTime;
+    o.frequency.value = freq;
+    g.gain.setValueAtTime(0.3, t);
+    g.gain.exponentialRampToValueAtTime(0.001, t + secs);
+    o.connect(g).connect(audio.destination);
+    o.start(t);
+    o.stop(t + secs);
+  }
+  function say(text) {
+    if (!soundOn || !window.speechSynthesis) return;
+    speechSynthesis.cancel();
+    speechSynthesis.speak(new SpeechSynthesisUtterance(text));
+  }
+  function unlockSound() { // iPad only allows sound that starts from a tap
+    const Ctx = window.AudioContext || window.webkitAudioContext;
+    if (!audio && Ctx) audio = new Ctx();
+    if (audio && audio.state === 'suspended') audio.resume();
+  }
+  $('btnSound').onclick = () => { soundOn = !soundOn; unlockSound(); $('btnSound').textContent = soundOn ? 'Sound on' : 'Sound off'; };
+
   // ---------------------------------------------------------------- ride
 
   let ride = null; // recorded data, kept on the device until saved
@@ -186,6 +211,7 @@
     if (store.get(KEY_RIDE)) { $('setupMsg').textContent = 'Save or delete the stored ride first (below).'; return; }
     if (!DEMO && !sensors.hr.ok) { $('setupMsg').textContent = 'Connect the heart-rate strap first.'; return; }
     saveSettings();
+    unlockSound();
     const now = Date.now();
     ride = { start: now, end: now, timerMs: 0, samples: [], events: [{ t: now, type: 'start' }], laps: [], kcal: kcalPerMin(0) };
     R = { last: now, step: 0, stepMs: 0, lapStart: now, lapTimer: 0, paused: false, done: false,
@@ -217,6 +243,9 @@
     R.stepMs = 0;
     R.outSince = null;
     if (R.step >= workout.steps.length) R.finished = true; // recording continues until Finish
+    beep(1320, 0.6);
+    const s = current(), r = range(s);
+    say(!s ? 'Workout done' : s.label.toLowerCase() + (r ? ', target ' + r.lo + ' to ' + r.hi : ''));
     drawProfile();
   }
 
@@ -257,6 +286,8 @@
         }
       }
       const step = current();
+      const secs = step && step.ms ? Math.ceil((step.ms - R.stepMs) / 1000) : 0;
+      if (secs >= 1 && secs <= 3 && R.beeped !== secs) { R.beeped = secs; beep(880, 0.15); }
       if (step && step.ms && R.stepMs >= step.ms) {
         const over = R.stepMs - step.ms;
         nextStep(now);
@@ -281,7 +312,7 @@
       const r = range(s);
       bar.style.flex = String(s.ms || 60000) + ' 1 0';
       bar.style.height = (r ? Math.max(15, Math.min(100, (r.hi - zones[0]) / (zones[5] - zones[0]) * 100)) : 15) + '%';
-      if (i === R.step) bar.className = 'now';
+      bar.className = i === R.step ? 'now' : i < R.step ? 'done' : '';
       el.appendChild(bar);
     });
   }
@@ -314,7 +345,9 @@
     if (dir === 0 || R.paused) R.outSince = null;
     else if (R.outSince === null) R.outSince = Date.now();
     const alarm = !R.done && R.outSince !== null && R.stepMs > STEP_GRACE && Date.now() - R.outSince >= OUT_GRACE;
-    document.body.className = R.done || R.paused || !r || !hr ? '' : dir === 0 ? 'on' : alarm && dir > 0 ? 'above' : '';
+    document.body.className = R.done ? 'done' : R.paused || !r || !hr ? '' : dir === 0 ? 'on' : dir < 0 ? 'below' : 'above';
+    if (alarm && !R.wasAlarm) beep(dir < 0 ? 440 : 990, 0.5);
+    R.wasAlarm = alarm;
     $('warn').textContent = alarm ? (dir < 0 ? '▲ TOO SLOW, PUSH ▲' : '▼ TOO FAST, EASE OFF ▼')
       : !hr && !R.done ? 'No heart-rate signal' : '';
     $('warn').className = alarm && Math.floor(Date.now() / 500) % 2 ? 'flash' : '';
@@ -370,6 +403,12 @@
     closeLap(ride.end);
     if (!ride.laps.length) ride.laps.push({ start: ride.start, end: ride.end, timerMs: ride.timerMs });
     R.done = true;
+    const st = Fit.stats(ride.samples);
+    $('totals').innerHTML = [['Time', clock(ride.timerMs)], ['Calories (est.)', ride.kcal === null ? '--' : Math.round(ride.kcal)],
+      ['Avg HR', st.avgHr ? Math.round(st.avgHr) : '--'], ['Max HR', st.maxHr || '--'], ['Effort points', Math.round(R.effort)],
+      ['On target', R.targetMs ? Math.round(R.onMs / R.targetMs * 100) + '%' : '--'],
+      ['Avg cadence', st.avgCad ? Math.round(st.avgCad) : '--'], ['Laps', ride.laps.length]]
+      .map(([k, v]) => '<div><span class="label">' + k + '</span><b>' + v + '</b></div>').join('');
     store.set(KEY_RIDE, ride);
     keepAwake(false);
     ['btnPause', 'btnNext', 'btnFinish'].forEach(id => { $(id).hidden = true; });

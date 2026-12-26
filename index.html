@@ -5,76 +5,77 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Indoor Ride</title>
 <style>
-  :root { --bg:#000; --fg:#fff; --dim:#8b8f98; --card:#15171c; }
-  body.on  { --bg:#fff; --fg:#000; --dim:#555; --card:#eef0f3; }
-  body.above { --bg:#c1121f; --fg:#fff; --dim:#ffd0d3; --card:#9d0e19; }
+  :root { --bg:#07090d; --fg:#f4f6fa; --dim:#8b93a5; --card:#11151e; --line:#222938; --accent:#19c3ff; --state:#2a3244; }
+  body.on { --state:#22c55e; } body.below { --state:#3b82f6; } body.above { --state:#ef4444; }
   * { box-sizing:border-box; margin:0; padding:0; }
-  body { background:var(--bg); color:var(--fg); font-family:-apple-system,system-ui,sans-serif;
-         min-height:100vh; padding:12px; font-variant-numeric:tabular-nums; }
-  button, textarea, input { font:inherit; }
-  button { background:var(--card); color:var(--fg); border:1px solid var(--dim); border-radius:12px;
-           padding:12px 18px; font-size:18px; }
-  button.primary { background:#1d9a4a; color:#fff; border-color:#1d9a4a; }
-  button:disabled { opacity:.35; }
+  body { background:radial-gradient(120% 90% at 50% 0%, #131a28 0%, var(--bg) 60%) fixed; color:var(--fg);
+         font-family:-apple-system,system-ui,sans-serif; min-height:100vh; padding:10px; font-variant-numeric:tabular-nums; }
+  button, textarea, input, select { font:inherit; }
+  button, .btn { background:linear-gradient(#1c2333,#141a27); color:var(--fg); border:1px solid #2e374b; border-radius:12px;
+           padding:12px 20px; font-size:17px; font-weight:600; text-decoration:none; display:inline-block; }
+  button:active { transform:scale(.97); }
+  button.primary, .btn.primary { background:linear-gradient(#21d07a,#139a57); border-color:#21d07a; color:#04130b; }
   [hidden] { display:none !important; }
   .row { display:flex; gap:10px; flex-wrap:wrap; align-items:center; }
-  .card { background:var(--card); border-radius:16px; padding:14px; }
-  .label { color:var(--dim); font-size:15px; text-transform:uppercase; letter-spacing:.06em; }
-  #setup { max-width:760px; margin:0 auto; display:grid; gap:14px; }
-  textarea, select, input[type=number] { width:100%; background:var(--bg); color:var(--fg);
-           border:1px solid var(--dim); border-radius:10px; padding:10px; font-size:18px; }
-  .zones { display:grid; grid-template-columns:repeat(6,1fr); gap:8px; }
+  .card { background:linear-gradient(#141925,var(--card)); border:1px solid var(--line); border-radius:16px; padding:14px; }
+  .label { color:var(--dim); font-size:12px; font-weight:700; text-transform:uppercase; letter-spacing:.12em; }
   .msg { color:#ffb020; }
+  h1 { letter-spacing:.04em; } h1::after { content:''; display:block; width:64px; height:4px; border-radius:2px; background:var(--accent); margin-top:6px; }
+  #setup { max-width:760px; margin:0 auto; display:grid; gap:14px; }
+  #btnStart { font-size:24px; padding:18px; }
+  textarea, select, input[type=number] { width:100%; background:#0a0d14; color:var(--fg); border:1px solid var(--line); border-radius:10px; padding:10px; font-size:18px; }
+  .zones { display:grid; grid-template-columns:repeat(6,1fr); gap:8px; }
   .about { display:grid; grid-template-columns:repeat(4,1fr); gap:8px; }
-  .card.dark { --fg:#fff; --dim:#9a9ea8; background:#15171c; color:#fff; }
-  #times { display:flex; gap:18px; align-items:baseline; }
-  #times small { font-size:17px; font-weight:400; color:var(--dim); }
-  .tiles { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
-  .tiles b { display:block; font-size:34px; }
-  #stepBar { height:12px; border-radius:6px; background:#8885; overflow:hidden; margin-top:14px; }
-  #stepFill { height:100%; background:#1d9a4a; width:0; }
-  #dial { width:100%; max-height:30vh; }
-  #dial text { fill:#fff; text-anchor:middle; font-weight:800; font-size:64px; }
-  #dial text#pctMax { font-size:17px; font-weight:400; fill:#9a9ea8; }
-  #dial text.zl { font-size:13px; fill:#fff; }
+
+  #ride { display:grid; gap:8px; }
+  #ride .card { padding:8px 12px; }
+  #head { display:flex; justify-content:space-between; align-items:center; gap:12px; padding:6px 14px; border-radius:14px;
+          background:var(--card); border:1px solid var(--line); border-top:3px solid var(--state); }
+  #stepName { font-size:22px; font-weight:800; letter-spacing:.05em; }
+  #times { display:flex; gap:18px; align-items:center; }
+  #times small { font-size:15px; color:var(--dim); }
+  #elapsed { font-size:28px; font-weight:800; }
+  #btnSound { padding:4px 12px; font-size:14px; }
+  .main { display:grid; grid-template-columns:1fr 1.1fr 1fr; gap:8px; text-align:center; }
+  .big { font-size:min(10vw,15vh); line-height:1.1; font-weight:800; letter-spacing:-.02em; }
+  #stepBar { height:10px; border-radius:5px; background:#232b3d; overflow:hidden; margin:6px 0 10px; }
+  #stepFill { height:100%; background:var(--accent); width:0; }
+  #target { font-size:24px; font-weight:800; }
+  #next { margin-top:6px; }
+  .hrCard { border-color:var(--state) !important; box-shadow:0 0 22px -4px var(--state), inset 0 0 40px -22px var(--state); }
+  #dial { width:100%; max-height:31vh; }
+  #dial text { fill:#fff; text-anchor:middle; font-weight:800; font-size:66px; }
+  #dial text#pctMax { font-size:14px; font-weight:700; fill:#8b93a5; }
+  #dial text.zl { font-size:12px; }
   #needle { stroke:#fff; stroke-width:6; stroke-linecap:round; }
-  .chartHead { display:flex; justify-content:space-between; }
-  #chart { display:block; width:100%; height:190px; touch-action:none; }
-  .zrow { display:grid; grid-template-columns:34px 1fr 110px; gap:10px; align-items:center; margin-top:5px; }
-  .zrow i { display:block; height:14px; border-radius:0 4px 4px 0; }
-  .zrow span:last-child { text-align:right; }
-  #ride { display:grid; gap:10px; }
-  #head { display:flex; justify-content:space-between; font-size:26px; font-weight:700; }
-  .main { display:grid; grid-template-columns:1.15fr 1fr .9fr; gap:10px; text-align:center; }
-  .big { font-size:min(11vw,18vh); line-height:1.15; font-weight:800; }
-  #target { font-size:30px; font-weight:700; }
-  #warn { font-size:30px; font-weight:800; text-align:center; min-height:36px; }
-  #warn.flash { visibility:hidden; }
-  #gauge { position:relative; height:34px; border-radius:8px; background:#777; overflow:hidden; }
-  #band { position:absolute; top:0; bottom:0; background:#1d9a4a; }
-  #over { position:absolute; top:0; bottom:0; right:0; background:#e0453a; }
-  #marker { position:absolute; top:0; bottom:0; width:8px; margin-left:-4px; background:#000; border:2px solid #fff; }
-  #profile { display:flex; align-items:flex-end; gap:2px; height:54px; }
-  #profile i { background:var(--dim); opacity:.45; min-width:2px; }
-  #profile i.now { background:#1d9a4a; opacity:1; }
-  @media (orientation:portrait) { .main { grid-template-columns:1fr; } .big { font-size:24vw; } }
-  /* everything on one iPad landscape screen */
-  #ride { gap:6px; }
-  #ride .card { padding:8px 12px; border-radius:12px; }
-  #ride button { padding:8px 16px; }
-  #head { font-size:22px; }
-  .line { display:flex; justify-content:space-between; align-items:baseline; gap:12px; }
-  #target { font-size:24px; }
-  #gauge { height:18px; }
+  .tiles { display:grid; grid-template-columns:1fr 1fr; gap:6px; }
+  .tiles .card { display:flex; flex-direction:column; justify-content:center; }
+  .tiles b { font-size:30px; }
+  #gauge { position:relative; height:14px; border-radius:7px; background:#2b3448; overflow:hidden; }
+  #band { position:absolute; top:0; bottom:0; background:#22c55e; }
+  #over { position:absolute; top:0; bottom:0; right:0; background:#7f2a30; }
+  #marker { position:absolute; top:0; bottom:0; width:8px; margin-left:-4px; background:#fff; border-radius:3px; }
+  #warn { font-size:24px; font-weight:800; text-align:center; letter-spacing:.06em; padding:4px; border-radius:10px; background:var(--state); }
   #warn:empty { display:none; }
-  #dial { max-height:27vh; }
-  .tiles { gap:6px; }
-  .tiles b { font-size:28px; }
-  .lower { display:grid; grid-template-columns:2fr 1fr; gap:10px; }
-  #chart { height:21vh; min-height:130px; }
-  .zrow { margin-top:3px; grid-template-columns:28px 1fr 96px; font-size:15px; }
-  #profile { height:28px; }
-  @media (orientation:portrait) { .lower { grid-template-columns:1fr; } }
+  #warn.flash { opacity:.35; }
+  .lower { display:grid; grid-template-columns:2fr 1fr; gap:8px; }
+  .chartHead { display:flex; justify-content:space-between; }
+  #chart { display:block; width:100%; height:20vh; min-height:130px; touch-action:none; }
+  .zrow { display:grid; grid-template-columns:28px 1fr 96px; gap:8px; align-items:center; margin-top:3px; font-size:14px; }
+  .zrow i { display:block; height:12px; border-radius:0 4px 4px 0; }
+  .zrow span:last-child { text-align:right; }
+  #profile { display:flex; align-items:flex-end; gap:2px; height:28px; }
+  #profile i { background:#39435c; min-width:2px; border-radius:2px 2px 0 0; }
+  #profile i.done { background:#1d5f7a; }
+  #profile i.now { background:var(--accent); }
+  #summary { display:none; }
+  body.done .main, body.done #gauge, body.done #profile { display:none; }
+  body.done #summary { display:block; text-align:center; }
+  body.done #remaining { display:none; }
+  #totals { display:grid; grid-template-columns:repeat(4,1fr); gap:10px; margin:12px 0; }
+  #totals b { display:block; font-size:34px; }
+  #summary .row { justify-content:center; }
+  @media (orientation:portrait) { .main, .lower { grid-template-columns:1fr; } .big { font-size:20vw; } }
 </style>
 </head>
 <body>
@@ -130,11 +131,11 @@
 </section>
 
 <section id="ride" hidden>
-  <div id="head"><span id="stepName"></span><span id="times"><small id="now"></small><small id="remaining"></small><span id="elapsed"></span></span></div>
+  <div id="head"><span id="stepName"></span><span id="times"><small id="now"></small><small id="remaining"></small><button id="btnSound">Sound on</button><span id="elapsed"></span></span></div>
   <div class="main">
     <div class="card"><p class="label" id="clockLabel">Time left</p><p class="big" id="clock">0:00</p>
-      <div id="stepBar"><div id="stepFill"></div></div></div>
-    <div class="card dark"><p class="label">Heart rate</p>
+      <div id="stepBar"><div id="stepFill"></div></div><p id="target"></p><p class="label" id="next"></p></div>
+    <div class="card hrCard"><p class="label">Heart rate · bpm</p>
       <svg id="dial" viewBox="0 0 240 190" role="img" aria-label="Heart rate dial">
         <g id="arcs"></g><line id="needle" x1="120" y1="112" x2="120" y2="112"/>
         <text id="hr" x="120" y="138">--</text><text id="pctMax" x="120" y="166"></text>
@@ -148,7 +149,15 @@
       <div class="card"><span class="label">Cadence</span><b id="cad">--</b></div>
     </div>
   </div>
-  <div class="line"><p id="target"></p><p class="label" id="next"></p></div>
+  <div id="summary" class="card">
+    <p class="label">Ride summary</p>
+    <div id="totals"></div>
+    <div class="row">
+      <button id="btnSave" class="primary" hidden>1. Save .fit file</button>
+      <a class="btn" href="https://connect.garmin.com/modern/import-data" target="_blank" rel="noopener">2. Upload to Garmin Connect</a>
+      <button id="btnNew" hidden>New ride</button>
+    </div>
+  </div>
   <div id="gauge"><div id="band"></div><div id="over"></div><div id="marker"></div></div>
   <p id="warn"></p>
   <div class="lower">
@@ -164,15 +173,13 @@
     <button id="btnNext">Next step</button>
     <button id="btnReconnect" hidden>Reconnect sensor</button>
     <button id="btnFinish">Finish ride</button>
-    <button id="btnSave" class="primary" hidden>Save .fit file</button>
-    <button id="btnNew" hidden>New ride</button>
   </div>
   <p id="rideMsg" class="msg"></p>
 </section>
 
 <script src="fit.js"></script>
 <script src="workout.js"></script>
-<script src="charts.js"></script>
-<script src="app.js?v=2"></script>
+<script src="charts.js?v=3"></script>
+<script src="app.js?v=3"></script>
 </body>
 </html>

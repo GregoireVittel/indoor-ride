@@ -33,11 +33,15 @@
     cad: { service: 'cycling_speed_and_cadence', char: 'csc_measurement', device: null, value: null, at: 0, ok: false }
   };
   let lastCrank = null;
+  const listeners = { hr: e => onHr(e.target.value), cad: e => onCad(e.target.value) };
+  let readings = 0; // heart-rate messages received, shown on the start screen
 
   function onHr(dv) {
     const v = (dv.getUint8(0) & 1) ? dv.getUint16(1, true) : dv.getUint8(1);
     sensors.hr.value = v > 0 && v < 255 ? v : null;
     sensors.hr.at = Date.now();
+    readings++;
+    sensorState();
   }
 
   function onCad(dv) {
@@ -68,7 +72,7 @@
     }
     const server = await s.device.gatt.connect();
     const ch = await (await server.getPrimaryService(s.service)).getCharacteristic(s.char);
-    ch.oncharacteristicvaluechanged = e => (kind === 'hr' ? onHr : onCad)(e.target.value);
+    ch.addEventListener('characteristicvaluechanged', listeners[kind]);
     await ch.startNotifications();
     s.ok = true;
     sensorState();
@@ -76,7 +80,9 @@
 
   function sensorState() {
     const names = Object.values(sensors).filter(s => s.ok).map(s => s.device.name || 'sensor');
-    $('sensorState').textContent = names.length ? 'Connected: ' + names.join(', ') : 'No sensor connected';
+    $('sensorState').textContent = (names.length ? 'Connected: ' + names.join(', ') : 'No sensor connected') +
+      (!sensors.hr.ok ? '' : !readings ? ' · waiting for the first reading' :
+        sensors.hr.value ? ' · ' + sensors.hr.value + ' bpm' : ' · strap sends 0: wet the pads and check the fit');
     $('btnReconnect').hidden = !Object.values(sensors).some(s => s.device && !s.ok);
   }
 

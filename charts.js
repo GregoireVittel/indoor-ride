@@ -48,7 +48,7 @@
     last = [samples, zones];
     const c = $('chart'), W = c.clientWidth, H = c.clientHeight, dpr = window.devicePixelRatio || 1;
     if (!W) return;
-    if (c.width !== Math.round(W * dpr)) { c.width = Math.round(W * dpr); c.height = Math.round(H * dpr); }
+    if (c.width !== Math.round(W * dpr) || c.height !== Math.round(H * dpr)) { c.width = Math.round(W * dpr); c.height = Math.round(H * dpr); }
     const g = c.getContext('2d');
     g.setTransform(dpr, 0, 0, dpr, 0, 0);
     g.clearRect(0, 0, W, H);
@@ -113,5 +113,5 @@
   chart.addEventListener('pointermove', touch);
   chart.addEventListener('pointerleave', () => { touchX = null; if (last) history(...last); });
 
-  root.Charts = { dial, history, zoneBars };
+  root.Charts = { dial, history, zoneBars, redraw: () => { if (last) history(...last); } };
 })(window);

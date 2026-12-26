@@ -78,6 +78,7 @@
   @media (orientation:portrait) { .main, .lower { grid-template-columns:1fr; } .big { font-size:130px; } }
   #ride { width:1160px; transform-origin:0 0; align-content:start; }
   body.riding { overflow-x:hidden; }
+  @media (orientation:landscape) { body.riding { overflow:hidden; height:100vh; min-height:0; } }
   #setup h1 { font-size:24px; }
   #setup button { padding:9px 14px; font-size:15px; }
   #setup button.small { padding:6px 10px; font-size:14px; }
@@ -100,6 +101,19 @@
   .hint { color:var(--dim); font-size:13px; margin-bottom:8px; }
   @media (max-width:820px) { .step { grid-template-columns:1fr 1fr; } }
   @media (orientation:portrait) { #ride { width:760px; } }
+  /* fill the whole height: the dial row and the chart row take up the spare room */
+  #ride:not([hidden]) { display:flex; flex-direction:column; }
+  #ride > * { flex:none; }
+  #ride > .main { flex:1 0 auto; }
+  #ride > .lower { flex:1.4 0 auto; }
+  .main > .card { display:flex; flex-direction:column; justify-content:center; }
+  .main .hrCard { align-items:stretch; }
+  #dial { flex:1 1 0; height:auto; min-height:230px; max-height:380px; }
+  .tiles { grid-auto-rows:1fr; }
+  .lower > .card { display:flex; flex-direction:column; }
+  #chart { flex:1 1 0; height:auto; min-height:150px; }
+  #zoneTimes { flex:1; display:flex; flex-direction:column; justify-content:space-evenly; }
+  body.done #ride > .lower { flex:1 0 auto; }
 </style>
 </head>
 <body>
@@ -209,8 +223,8 @@
 
 <script src="fit.js"></script>
 <script src="workout.js"></script>
-<script src="charts.js?v=3"></script>
+<script src="charts.js?v=5"></script>
 <script src="builder.js?v=4"></script>
-<script src="app.js?v=4"></script>
+<script src="app.js?v=5"></script>
 </body>
 </html>

@@ -169,10 +169,16 @@
     document.body.classList.toggle('riding', !el.hidden);
     if (el.hidden) return;
     const w = window.innerWidth - 20, h = window.innerHeight - 20;
+    el.style.height = '';
     let s = w / el.offsetWidth;
-    if (window.innerWidth > window.innerHeight) s = Math.min(s, h / el.offsetHeight);
+    if (window.innerWidth > window.innerHeight) {
+      const natural = el.offsetHeight;
+      if (natural * s > h) s = h / natural;          // too tall: shrink
+      else el.style.height = h / s + 'px';           // room to spare: stretch
+    }
     el.style.transform = 'scale(' + s + ')';
     el.style.marginLeft = Math.max(0, (w - el.offsetWidth * s) / 2) + 'px';
+    Charts.redraw(); // the chart may have a new height
   }
   window.addEventListener('resize', fit);
 
@@ -438,6 +444,7 @@
     const cad = live('cad', 3000);
     $('cad').textContent = cad === null ? '--' : cad;
     Charts.zoneBars(R.zoneMs);
+    fit(); // the warning line and summary change the height
   }
 
   $('btnStart').onclick = start;
